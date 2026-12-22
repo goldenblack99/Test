@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Walkie</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070707;--card:#140d0e;--card2:#1b1011;--red:#ff3d4f;--dark:#b3121f;--text:#f6f1f1;--mute:#b99ca0}
+*{box-sizing:border-box;margin:0}
+body{font-family:Nunito,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;padding-bottom:env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:0 18px 50px}
+.top{padding:34px 0 4px;text-align:center}
+h1{font-size:2.4rem;font-weight:800;letter-spacing:.02em}
+h2{font-size:1.4rem;font-weight:800;margin-bottom:12px}
+section{margin-top:22px}
+.card{background:var(--card);border-radius:22px;padding:22px;border:1px solid #ffffff14}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .15s;color:#fff;background:var(--red)}
+button:active{transform:scale(.96)}
+.ghost{background:#ffffff14;color:var(--text)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input{font:inherit;width:100%;padding:12px 16px;border-radius:999px;border:1px solid #ffffff2a;background:#000000aa;color:var(--text)}
+input::placeholder{color:#8f7478}
+.nm[readonly]{opacity:.7;cursor:not-allowed}
+.bar{display:flex;gap:10px;flex-wrap:wrap}
+.bar input{flex:1 1 150px}
+.empty{color:var(--mute);padding:10px 0}
+.gate{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips span{background:var(--card2);padding:5px 12px;border-radius:999px;font-size:.9rem}
+/* Walkie-talkie */
+.wk{display:flex;flex-direction:column;align-items:center;gap:14px;margin:6px 0}
+#ptt{width:150px;height:150px;padding:0;font-size:1rem;letter-spacing:.08em;border:4px solid #fff3;box-shadow:0 10px 30px #000a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ptt.on{background:#fff;color:var(--dark);transform:scale(1.1);animation:pulse .9s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #ff3d4f55}}
+#sil{padding:10px 20px}
+#sil.on{background:#fff;color:#111}
+#wst{min-height:1.6em;color:var(--mute);font-weight:700;text-align:center}
+#wst.live{color:var(--red)}
+#ptt:disabled,#cs:disabled,#ci:disabled{opacity:.4;cursor:not-allowed}
+/* Chat */
+#msgs{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 10px}
+.m{max-width:82%;padding:9px 14px;border-radius:18px 18px 18px 4px;background:var(--card2);animation:rise .3s both}
+.m b{display:block;font-size:.75rem;color:var(--red)}
+.m.me{align-self:flex-end;background:var(--dark);border-radius:18px 18px 4px 18px}
+.m.me b{color:#ffd0d4}
+.m time{font-size:.68rem;opacity:.6;margin-left:6px}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+#cf{display:flex;gap:8px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);background:var(--text);color:#111;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:.3s;z-index:120;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.note{background:#b3121f44;border:1px solid var(--dark);border-radius:14px;padding:12px 16px;margin-top:22px;display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+   EDIT EVERYTHING IMPORTANT HERE (one place)
+============================================================= -->
+<script>
+const CONFIG = {
+  title: "Walkie",
+  storagePrefix: "walkieapp_",   // keeps saved names separate from other apps on the same website
+  firebase: {   // <-- paste the keys of your NEW Firebase project here (see README.md)
+    apiKey: "AIzaSyDUiN2_BAsFN5ylcNbLBuY0v8stpwjT2Lc", authDomain: "gbsell-65545.firebaseapp.com", projectId: "gbsell-65545", storageBucket: "gbsell-65545.firebasestorage.app", messagingSenderId: "389314039168", appId: "1:389314039168:web:f70a7f105c90634e2b8565"
+  }
+};
+</script>
+
+<main>
+  <header class="top"><h1>Walkie</h1></header>
+
+  <div class="note" id="demoNote"><b>Note :</b> Firstly place your name </div>
+
+  <section class="card">
+    <h2>Who's joined?</h2>
+    <div class="bar" style="margin:0">
+      <input class="nm" id="rn" placeholder="Your name" maxlength="30" autocomplete="name">
+      <button id="rb">I'm in!</button>
+      <button class="ghost" id="re" hidden>Edit</button>
+    </div>
+    <p class="empty" id="rc"></p>
+    <div class="chips" id="rl"></div>
+  </section>
+
+  <section class="card">
+    <h2>Walkie-talkie</h2>
+    <p class="empty gate">Join first: enter your name above and tap <b>I'm in!</b></p>
+    <div class="wk">
+      <div id="wst"></div>
+      <button id="ptt" aria-label="Hold to talk"><small>HOLD TO TALK</small></button>
+      <button id="sil" class="ghost">Sound on</button>
+    </div>
+    <p class="empty" style="text-align:center">Hold the button, wait for the radio beep, then talk. Let go to send.</p>
+  </section>
+
+  <section class="card">
+    <h2>Chat</h2>
+    <p class="empty gate">Join first to read and send messages.</p>
+    <div id="msgs"></div>
+        <div id="cf"><input id="ci" placeholder="Type a message…" maxlength="400" autocomplete="off"><button id="cs">Send</button></div>
+  </section>
+
+  </main>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = t => { const e=$('toast'); e.textContent=t; e.classList.add('on'); setTimeout(()=>e.classList.remove('on'),2600); };
+const saved = k => { try{return localStorage.getItem(CONFIG.storagePrefix+k)||''}catch(e){return ''} };
+const save = (k,v) => { try{localStorage.setItem(CONFIG.storagePrefix+k,v)}catch(e){} };
+
+document.title = CONFIG.title;
+
+/* ---------- Backend: Firebase (or in-memory demo) ---------- */
+const live = !!CONFIG.firebase.apiKey;
+let db; if(live){ firebase.initializeApp(CONFIG.firebase); db = firebase.firestore(); } else $('demoNote').style.display='block';
+const demo = {rsvps:[],messages:[],voice:[]};
+const subs = {};
+// col(name).add(doc) / col(name).watch(callback) work for both modes
+function col(name){
+  return {
+    add: async d => {
+      d.ts = Date.now();
+      if(live) return (await db.collection(name).add(d)).id;
+      const id=String(Math.random()); demo[name].push({id,...d}); (subs[name]||[]).forEach(f=>f(demo[name])); return id;
+    },
+    update: async (id,patch) => {
+      if(live) return db.collection(name).doc(id).update(patch);
+      Object.assign(demo[name].find(x=>x.id===id)||{},patch); (subs[name]||[]).forEach(f=>f(demo[name]));
+    },
+    watch: cb => {
+      if(live) db.collection(name).orderBy('ts').onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))), e=>toast('Database error: '+e.code));
+      else (subs[name]=subs[name]||[]).push(cb);
+    }
+  };
+}
+
+/* ---------- Name (chat and walkie-talkie use the name entered in "Who's joined?") ---------- */
+$('rn').value=saved('name'); $('rn').addEventListener('input',e=>save('name',e.target.value));
+// Once a guest joins, the name is locked (they can change it with the Edit button)
+function lockName(n){
+  $('rn').value=n; $('rn').readOnly=true;
+  $('rb').disabled=true; $('rb').textContent="You're in ✓"; $('re').hidden=false; $('re').textContent='Edit'; applyGate();
+}
+function applyGate(){ const ok=!!saved('lockedName');
+  ['ptt','ci','cs'].forEach(id=>$(id).disabled=!ok);
+  document.querySelectorAll('.gate').forEach(e=>e.style.display=ok?'none':'block');
+  $('ci').placeholder=ok?'Type a message…':'Join first to chat'; }
+if(saved('lockedName')) lockName(saved('lockedName'));
+applyGate();
+const myName = () => saved('lockedName') || '';   // chat + voice need a joined name
+const needName = () => { const n=myName(); if(!n){ toast("Join first: enter your name and tap I'm in!"); $('rn').scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>$('rn').focus(),400); } return n; };
+
+/* ---------- RSVP ---------- */
+let rsvpList=[], healed=false;
+col('rsvps').watch(list=>{
+  rsvpList=list;
+  // Self-heal: if this guest joined before but their entry is gone (e.g. database was cleared), add it back once
+  if(!healed){ healed=true; const me=saved('lockedName');
+    if(me && !list.some(r=>r.id===saved('rsvpId'))){ const m=list.find(r=>r.name===me);
+      if(m) save('rsvpId',m.id); else col('rsvps').add({name:me}).then(id=>save('rsvpId',id)); } }
+  $('rc').textContent = list.length ? `${list.length} ${list.length===1?'guest is':'guests are'} coming` : 'Be the first to join!';
+  $('rl').innerHTML = list.map(r=>`<span>${esc(r.name)}</span>`).join('');
+});
+$('rb').onclick=async()=>{ const n=$('rn').value.trim(); if(!n){toast('Please enter your name first');return;} const id=await col('rsvps').add({name:n}); save('rsvpId',id); save('lockedName',n); lockName(n); toast('Welcome, '+n+'!'); };
+
+// Edit your name: unlock the field, then Save updates your chip in the guest list automatically
+let editing=false;
+async function saveName(){
+  const n=$('rn').value.trim(), old=saved('lockedName');
+  if(!n) return toast('Please enter your name first');
+  if(n!==old){
+    try{
+      let id=saved('rsvpId'); if(!id||!rsvpList.some(r=>r.id===id)){ const m=rsvpList.find(r=>r.name===old); id=m&&m.id; }   // entry missing/old: find by name, else add new
+      if(id) await col('rsvps').update(id,{name:n}); else id=await col('rsvps').add({name:n});
+      save('rsvpId',id);
+    }catch(err){ return toast('Could not update: '+(err.code||err.message)); }
+    save('lockedName',n); save('name',n); toast('Name updated to '+n+' ✓');
+  }
+  editing=false; lockName(n);
+}
+$('re').onclick=()=>{
+  if(editing) return saveName();
+  editing=true; $('rn').readOnly=false; $('rn').focus(); $('re').textContent='Save';
+};
+$('rn').addEventListener('keydown',e=>{ if(e.key==='Enter'&&editing) saveName(); });
+
+/* ---------- Chat ---------- */
+col('messages').watch(list=>{
+  const box=$('msgs'),me=myName(),end=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  box.innerHTML=list.slice(-100).map(m=>`<div class="m ${m.name===me?'me':''}"><b>${esc(m.name)}<time>${new Date(m.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time></b>${esc(m.text)}</div>`).join('')
+    || '<p class="empty">No messages yet. Say hello!</p>';
+  if(end) box.scrollTop=box.scrollHeight;
+});
+const send=async()=>{ const n=needName(); const t=$('ci').value.trim(); if(!n||!t)return; $('ci').value=''; await col('messages').add({name:n,text:t}); };
+$('cs').onclick=send; $('ci').onkeydown=e=>{if(e.key==='Enter')send()};
+
+/* ---------- Walkie-talkie: hold to talk, release to send ---------- */
+// Short voice clips go through Firestore ('voice' collection); everyone else hears them with radio sounds.
+const CID = Math.random().toString(36).slice(2);
+let ac, silent = saved('silent')==='1', holding=false, rec=null, stream=null, chunks=[], tStart=0, q=Promise.resolve();
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const getAC = () => { ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); return ac; };
+document.addEventListener('pointerdown',()=>getAC(),{once:true}); // unlock audio on first tap
+function tone(f,t,d,v=.16){ const o=ac.createOscillator(),g=ac.createGain(); o.type='square'; o.frequency.value=f;
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d+.02); }
+function hiss(t,d,v=.12){ const n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);
+  for(let i=0;i<n;i++) a[i]=(Math.random()*2-1)*(1-i/n);
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(); f.type='bandpass'; f.frequency.value=2200; g.gain.value=v;
+  s.buffer=b; s.connect(f).connect(g).connect(ac.destination); s.start(t); }
+async function radioSound(kind){ getAC(); const t=ac.currentTime+.01;
+  if(kind==='start'){ hiss(t,.09); tone(1250,t+.08,.09); tone(1750,t+.17,.1); await sleep(300); }   // "channel open" chirp
+  else { tone(1750,t,.09); tone(1250,t+.1,.12); hiss(t+.22,.14); await sleep(380); } }              // roger beep + squelch tail
+
+function setStatus(t){ const e=$('wst'); e.textContent=t||'Ready: hold the button to talk'; e.classList.toggle('live',!!t); }
+setStatus('');
+function paintSilent(){ $('sil').classList.toggle('on',silent); $('sil').textContent=silent?'Silent on':'Sound on'; $('sil').title=silent?'Silent ON – tap to hear again':'Silent: mute incoming walkie-talkie'; }
+$('sil').onclick=()=>{ silent=!silent; save('silent',silent?'1':'0'); paintSilent(); if(silent) setStatus(''); toast(silent?'Walkie-talkie silent':'Walkie-talkie on'); };
+paintSilent();
+
+async function startTalk(e){
+  e.preventDefault(); if(holding) return;
+  const n = needName(); if(!n) return;
+  holding=true; $('ptt').classList.add('on'); try{ $('ptt').setPointerCapture(e.pointerId); }catch(_){}
+  await radioSound('start');                       // play the walkie sound first, then talk
+  if(!holding) return;
+  try{ stream = stream || await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(err){ holding=false; $('ptt').classList.remove('on'); return toast('Microphone blocked. Allow mic access and try again'); }
+  if(!holding) return;
+  const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  chunks=[]; rec=new MediaRecorder(stream,{...(mime&&{mimeType:mime}),audioBitsPerSecond:24000});
+  rec.ondataavailable=ev=>ev.data.size&&chunks.push(ev.data);
+  rec.onstop=async()=>{ const ms=Date.now()-tStart; if(ms<500){ return toast('Hold the button while you talk'); }
+    const blob=new Blob(chunks,{type:rec.mimeType}); const audio=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});
+    try{ await col('voice').add({name:n,cid:CID,audio,ms}); }catch(err){ toast('Could not send: '+(err.code||err.message)); } };
+  tStart=Date.now(); rec.start(); setStatus('Talking…');
+  setTimeout(()=>holding&&endTalk(),20000);        // max 20 seconds per transmission
+}
+async function endTalk(){
+  if(!holding) return; holding=false; $('ptt').classList.remove('on'); setStatus('');
+  if(rec&&rec.state==='recording'){ rec.stop(); await radioSound('end'); }
+}
+const pb=$('ptt');
+pb.addEventListener('pointerdown',startTalk);
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>pb.addEventListener(ev,endTalk));
+pb.addEventListener('contextmenu',e=>e.preventDefault());
+pb.addEventListener('keydown',e=>{ if((e.key===' '||e.key==='Enter')&&!e.repeat) startTalk(e); });
+pb.addEventListener('keyup',e=>{ if(e.key===' '||e.key==='Enter') endTalk(); });
+
+// Play a received clip through a "radio" filter (falls back to plain audio)
+async function playClip(d){
+  const bin=atob(d.audio.split(',')[1]), buf=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
+  try{
+    const a=getAC(), data=await a.decodeAudioData(buf.buffer), s=a.createBufferSource(), hp=a.createBiquadFilter(), lp=a.createBiquadFilter(), g=a.createGain();
+    hp.type='highpass'; hp.frequency.value=400; lp.type='lowpass'; lp.frequency.value=3200; g.gain.value=1.6; s.buffer=data;
+    s.connect(hp).connect(lp).connect(g).connect(a.destination); s.start(); await new Promise(r=>s.onended=r);
+  }catch(_){ const au=new Audio(d.audio); await au.play(); await sleep((d.ms||2000)+200); }
+}
+function incoming(d){
+  if(d.cid===CID || silent) return;
+  q=q.then(async()=>{ if(silent) return; setStatus(''+d.name+' is talking…'); await radioSound('start'); await playClip(d); await radioSound('end'); setStatus(''); }).catch(()=>setStatus(''));
+}
+// Only listen for clips sent from now on (the first snapshot is old history, so it is skipped)
+let first=true; const seen=new Set();
+if(live){
+  db.collection('voice').where('ts','>',Date.now()-6e5).onSnapshot(s=>{
+    if(first){ first=false; return; }
+    s.docChanges().forEach(c=>c.type==='added'&&incoming(c.doc.data()));
+  }, e=>console.warn('voice',e.code));
+} else col('voice').watch(list=>list.forEach(d=>{ if(!seen.has(d.id)){ seen.add(d.id); incoming(d); } }));
+</script>
+</body>
+</html>
