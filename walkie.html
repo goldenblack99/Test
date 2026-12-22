@@ -167,7 +167,7 @@ col('rsvps').watch(list=>{
   if(!healed){ healed=true; const me=saved('lockedName');
     if(me && !list.some(r=>r.id===saved('rsvpId'))){ const m=list.find(r=>r.name===me);
       if(m) save('rsvpId',m.id); else col('rsvps').add({name:me}).then(id=>save('rsvpId',id)); } }
-  $('rc').textContent = list.length ? `${list.length} ${list.length===1?'guest is':'guests are'} coming` : 'Be the first to join!';
+  $('rc').textContent = list.length ? `${list.length} ${list.length===1?'guest is':'guests are'} joined` : 'Be the first to join!';
   $('rl').innerHTML = list.map(r=>`<span>${esc(r.name)}</span>`).join('');
 });
 $('rb').onclick=async()=>{ const n=$('rn').value.trim(); if(!n){toast('Please enter your name first');return;} const id=await col('rsvps').add({name:n}); save('rsvpId',id); save('lockedName',n); lockName(n); toast('Welcome, '+n+'!'); };
